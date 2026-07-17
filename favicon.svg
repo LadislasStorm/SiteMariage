@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Fond bleu nuit avec coins arrondis premium -->
+  <rect width="100" height="100" rx="22" fill="#2C3E50"/>
+  
+  <!-- Alliances or entrelacées (Symbole infini E.A.) -->
+  <circle cx="38" cy="50" r="18" fill="none" stroke="#D4AF37" stroke-width="8"/>
+  <circle cx="62" cy="50" r="18" fill="none" stroke="#D4AF37" stroke-width="8"/>
+  
+  <!-- Petit éclat de lumière (Optionnel, apporte la touche luxe) -->
+  <path d="M50 15 Q50 25 40 25 Q50 25 50 35 Q50 25 60 25 Q50 25 50 15" fill="#F9EBEA"/>
+</svg>
