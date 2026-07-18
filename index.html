@@ -362,6 +362,34 @@
         </div>
     </section>
 
+    <!-- Modale du dossier personnalisé (révélée uniquement après l'envoi du formulaire de contact) -->
+    <div id="recap-modal" class="fixed inset-0 z-[80] flex items-center justify-center px-4 py-8 opacity-0 pointer-events-none">
+        <div class="absolute inset-0 bg-brand-dark/70 backdrop-blur-sm" id="recap-modal-backdrop"></div>
+        <div class="relative bg-white rounded-2xl px-6 py-8 sm:px-10 sm:py-10 max-w-lg w-full text-center shadow-2xl max-h-[90vh] overflow-y-auto" id="recap-modal-card">
+            <button type="button" id="recap-modal-close" aria-label="Fermer" class="absolute top-4 right-4 sm:top-5 sm:right-5 w-8 h-8 flex items-center justify-center rounded-full text-brand-gray hover:text-brand-dark hover:bg-brand-blush/40 transition-colors">
+                <i class="fas fa-times text-sm"></i>
+            </button>
+
+            <span class="text-[10px] lg:text-xs uppercase tracking-[0.2em] text-brand-gold font-semibold block mb-3">Votre Souvenir à Emporter</span>
+            <h2 class="font-serif text-2xl sm:text-3xl mb-4 text-brand-dark">Votre <span class="italic text-brand-rose">dossier personnalisé</span></h2>
+            <p class="text-brand-gray leading-relaxed text-xs sm:text-sm mb-6 max-w-md mx-auto">Composé automatiquement à partir de vos choix : l'ambiance de votre rituel « Essence du Jour », vos inspirations Moodboard, et votre estimation budgétaire.</p>
+
+            <!-- Aperçu du document -->
+            <div class="flex justify-center mb-6">
+                <canvas id="invitation-canvas" width="850" height="1100" class="w-full max-w-[300px] sm:max-w-[340px] rounded-sm shadow-hover bg-white"></canvas>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button type="button" id="invite-download" class="w-full sm:w-auto bg-brand-dark text-white px-6 py-3 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-widest hover:bg-brand-gold hover:text-brand-dark transition-colors">
+                    <i class="fas fa-download mr-2"></i> Télécharger mon dossier
+                </button>
+                <button type="button" id="recap-continue" class="w-full sm:w-auto text-brand-gray hover:text-brand-dark text-[11px] sm:text-xs uppercase tracking-widest underline transition-colors">
+                    Continuer
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- 03. À propos -->
     <section id="a-propos" class="section-padding bg-white relative">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
@@ -630,12 +658,12 @@
                 </div>
                 
                 <div class="bg-white/5 p-6 sm:p-8 lg:p-10 rounded-xl border border-white/10 backdrop-blur-sm">
-                    <form class="space-y-6 sm:space-y-8">
+                    <form class="space-y-6 sm:space-y-8" id="contact-form">
                         <div class="border-b border-white/20 pb-2">
-                            <input type="text" placeholder="Prénom(s) & Nom(s)" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
+                            <input type="text" id="input-name" placeholder="Prénom(s) & Nom(s)" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
                         </div>
                         <div class="border-b border-white/20 pb-2">
-                            <input type="email" placeholder="Adresse email" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
+                            <input type="email" id="input-email" placeholder="Adresse email" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
                         </div>
                         <div class="flex flex-col sm:flex-row gap-6 sm:gap-4">
                             <div class="border-b border-white/20 pb-2 w-full sm:w-1/2">
@@ -1192,6 +1220,21 @@
                 goToStep(1);
             };
 
+            window.getEssenceColors = function() {
+                const m = currentMood();
+                if (!m) return null;
+                return { c1: m.heure.c1, c2: m.saison.accent, label: `${m.heure.label} · ${m.saison.label}` };
+            };
+
+            window.getEssenceSummary = function() {
+                const m = currentMood();
+                if (!m) return null;
+                return {
+                    label: `${m.heure.label} · ${m.saison.label} · ${m.intensite.label}`,
+                    text: poeticText(m)
+                };
+            };
+
             window.sendEssenceToContact = function() {
                 const m = currentMood();
                 if (!m) return;
@@ -1267,6 +1310,13 @@
             tierButtons.forEach(btn => btn.addEventListener('click', () => setTier(btn.dataset.tier)));
             slider.addEventListener('input', updateBudget);
 
+            window.getBudgetSummary = function() {
+                const guests = parseInt(slider.value, 10);
+                const t = BUDGET_TIERS[currentTier];
+                const { low, high } = computeBudget(currentTier, guests);
+                return { tierLabel: t.label, guests, lowText: formatEUR(low), highText: formatEUR(high) };
+            };
+
             window.sendBudgetToContact = function() {
                 const guests = parseInt(slider.value, 10);
                 const t = BUDGET_TIERS[currentTier];
@@ -1280,6 +1330,322 @@
             };
 
             setTier('signature');
+        })();
+
+        // --- 5ter. Récapitulatif personnalisé (canvas, compile Essence + Moodboard + Budget) ---
+        (function() {
+            const canvas = document.getElementById('invitation-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width, H = canvas.height;
+
+            const downloadBtn = document.getElementById('invite-download');
+
+            function hexToRgb(hex) {
+                const h = (hex || '#D4AF37').replace('#', '');
+                const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+                return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+            }
+            function mixHex(hex1, hex2, t) {
+                const a = hexToRgb(hex1), b = hexToRgb(hex2);
+                return `rgb(${Math.round(a.r + (b.r - a.r) * t)}, ${Math.round(a.g + (b.g - a.g) * t)}, ${Math.round(a.b + (b.b - a.b) * t)})`;
+            }
+
+            function getMoodboardItems() {
+                const boardContent = document.getElementById('board-content');
+                if (!boardContent) return [];
+                const items = [];
+                boardContent.querySelectorAll(':scope > div').forEach(wrapper => {
+                    const el = wrapper.querySelector('.draggable-item');
+                    if (!el) return;
+                    if (el.tagName === 'IMG') items.push({ type: 'image', src: el.src });
+                    else items.push({ type: 'color', value: el.dataset.value || '#D4AF37' });
+                });
+                return items.slice(0, 4);
+            }
+
+            // Recharge chaque photo avec crossOrigin pour un export PNG propre (Unsplash autorise le CORS)
+            function loadImage(src) {
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    img.onload = () => resolve(img);
+                    img.onerror = () => resolve(null);
+                    img.src = src;
+                    setTimeout(() => resolve(null), 4000);
+                });
+            }
+
+            function wrapCenteredText(text, cx, startY, maxWidth, lineHeight) {
+                const words = text.split(' ');
+                let line = '';
+                let y = startY;
+                const lines = [];
+                words.forEach(word => {
+                    const test = line ? line + ' ' + word : word;
+                    if (ctx.measureText(test).width > maxWidth && line) {
+                        lines.push(line);
+                        line = word;
+                    } else {
+                        line = test;
+                    }
+                });
+                if (line) lines.push(line);
+                lines.forEach(l => { ctx.fillText(l, cx, y); y += lineHeight; });
+                return y;
+            }
+
+            function sectionHeading(text, cx, y) {
+                ctx.font = '600 24px "Playfair Display"';
+                ctx.fillStyle = '#2C3E50';
+                ctx.textAlign = 'center';
+                ctx.fillText(text, cx, y);
+            }
+
+            let isDrawing = false;
+            async function draw() {
+                if (isDrawing) return;
+                isDrawing = true;
+
+                const essence = (typeof window.getEssenceSummary === 'function') ? window.getEssenceSummary() : null;
+                const budget = (typeof window.getBudgetSummary === 'function') ? window.getBudgetSummary() : null;
+                const moodItems = getMoodboardItems();
+                const loadedImages = await Promise.all(
+                    moodItems.map(item => item.type === 'image' ? loadImage(item.src) : Promise.resolve(null))
+                );
+
+                const cx = W / 2;
+                const marginX = 70;
+
+                ctx.clearRect(0, 0, W, H);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, W, H);
+                ctx.textAlign = 'center';
+
+                // --- En-tête ---
+                ctx.font = '600 40px "Playfair Display"';
+                ctx.fillStyle = '#2C3E50';
+                ctx.fillText('EVER AFTER EVENTS', cx, 95);
+
+                ctx.font = '600 13px "Montserrat"';
+                ctx.fillStyle = '#D4AF37';
+                ctx.fillText("C R É A T E U R S   D E   M A R I A G E S   D ' E X C E P T I O N", cx, 130);
+
+                ctx.strokeStyle = '#D4AF37';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(marginX, 160);
+                ctx.lineTo(W - marginX, 160);
+                ctx.stroke();
+
+                let y = 225;
+
+                // --- Section Essence ---
+                sectionHeading("L'Essence de Votre Jour", cx, y);
+                y += 45;
+                ctx.font = '400 19px "Playfair Display"';
+                ctx.fillStyle = '#2C3E50';
+                if (essence) {
+                    y = wrapCenteredText(essence.text, cx, y, W - marginX * 2 - 40, 30);
+                } else {
+                    ctx.font = 'italic 400 17px "Playfair Display"';
+                    ctx.fillStyle = '#7F8C8D';
+                    ctx.fillText('Faites le rituel « Essence du Jour » pour personnaliser cette section.', cx, y);
+                    y += 30;
+                }
+
+                y += 45;
+
+                // --- Section Moodboard ---
+                sectionHeading('Vos Inspirations (Moodboard)', cx, y);
+                y += 45;
+
+                if (moodItems.length === 0) {
+                    ctx.font = 'italic 400 16px "Playfair Display"';
+                    ctx.fillStyle = '#7F8C8D';
+                    ctx.fillText('Ajoutez des éléments à votre Moodboard pour les voir apparaître ici.', cx, y);
+                    y += 40;
+                } else {
+                    const tileSize = 150;
+                    const gap = 20;
+                    const totalWidth = moodItems.length * tileSize + (moodItems.length - 1) * gap;
+                    let tx = cx - totalWidth / 2;
+                    const ty = y;
+
+                    moodItems.forEach((item, i) => {
+                        const img = loadedImages[i];
+                        ctx.save();
+                        ctx.strokeStyle = 'rgba(44,62,80,0.25)';
+                        ctx.lineWidth = 1;
+
+                        if (item.type === 'image' && img) {
+                            ctx.drawImage(img, tx, ty, tileSize, tileSize);
+                            ctx.strokeRect(tx, ty, tileSize, tileSize);
+                        } else if (item.type === 'color') {
+                            ctx.fillStyle = item.value;
+                            ctx.fillRect(tx, ty, tileSize, tileSize);
+                            ctx.strokeRect(tx, ty, tileSize, tileSize);
+                            ctx.font = '500 15px "Montserrat"';
+                            ctx.fillStyle = '#2C3E50';
+                            ctx.textAlign = 'center';
+                            ctx.fillText(item.value.toUpperCase(), tx + tileSize / 2, ty + tileSize + 28);
+                        } else {
+                            // Image indisponible (échec réseau/CORS) : tuile de repli discrète
+                            ctx.fillStyle = '#F9EBEA';
+                            ctx.fillRect(tx, ty, tileSize, tileSize);
+                            ctx.strokeRect(tx, ty, tileSize, tileSize);
+                            ctx.font = '400 12px "Montserrat"';
+                            ctx.fillStyle = '#7F8C8D';
+                            ctx.textAlign = 'center';
+                            ctx.fillText('Photo', tx + tileSize / 2, ty + tileSize / 2);
+                        }
+                        ctx.restore();
+                        tx += tileSize + gap;
+                    });
+
+                    y = ty + tileSize + 50;
+                }
+
+                y += 15;
+
+                // --- Section Budget ---
+                sectionHeading('Estimation Budgétaire', cx, y);
+                y += 40;
+
+                const boxHeight = 130;
+                const boxWidth = W - marginX * 2;
+                const boxX = marginX;
+                const boxY = y;
+
+                ctx.fillStyle = '#F4F4F4';
+                ctx.strokeStyle = '#D4AF37';
+                ctx.lineWidth = 1.5;
+                if (ctx.roundRect) {
+                    ctx.beginPath();
+                    ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 14);
+                    ctx.fill();
+                    ctx.stroke();
+                } else {
+                    ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+                    ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+                }
+
+                ctx.font = '500 19px "Playfair Display"';
+                ctx.fillStyle = '#2C3E50';
+                ctx.textAlign = 'center';
+                if (budget) {
+                    ctx.fillText(`Formule : ${budget.tierLabel}`, cx, boxY + 42);
+                    ctx.fillText(`Nombre d'invités : ${budget.guests}`, cx, boxY + 74);
+                    ctx.fillText(`Budget indicatif : ${budget.lowText} — ${budget.highText}`, cx, boxY + 106);
+                } else {
+                    ctx.font = 'italic 400 17px "Playfair Display"';
+                    ctx.fillStyle = '#7F8C8D';
+                    ctx.fillText('Ajustez le simulateur de budget pour compléter cette section.', cx, boxY + 70);
+                }
+
+                y = boxY + boxHeight + 60;
+
+                // --- Pied de page ---
+                const footerY = H - 90;
+                ctx.strokeStyle = '#D4AF37';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(marginX, footerY - 30);
+                ctx.lineTo(W - marginX, footerY - 30);
+                ctx.stroke();
+
+                ctx.font = '600 12px "Montserrat"';
+                ctx.fillStyle = '#2C3E50';
+                ctx.fillText('EVER AFTER EVENTS  |  PARIS 8ÈME  |  HELLO@EVERAFTER-EVENTS.FR', cx, footerY);
+
+                const today = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+                ctx.font = '400 12px "Montserrat"';
+                ctx.fillStyle = '#7F8C8D';
+                ctx.fillText(`Ce document est une estimation indicative basée sur vos choix. Document généré le ${today}.`, cx, footerY + 24);
+
+                isDrawing = false;
+            }
+
+            // Déclencheurs de rafraîchissement automatique
+            document.querySelectorAll('.essence-option').forEach(btn => btn.addEventListener('click', () => setTimeout(draw, 700)));
+            const dropZoneEl = document.getElementById('drop-zone');
+            if (dropZoneEl) dropZoneEl.addEventListener('drop', () => setTimeout(draw, 400));
+            const clearBoardBtn = document.getElementById('clear-board');
+            if (clearBoardBtn) clearBoardBtn.addEventListener('click', () => setTimeout(draw, 200));
+            const budgetSlider = document.getElementById('budget-slider');
+            if (budgetSlider) budgetSlider.addEventListener('input', () => setTimeout(draw, 300));
+            document.querySelectorAll('.budget-tier-btn').forEach(btn => btn.addEventListener('click', () => setTimeout(draw, 300)));
+
+            if (downloadBtn) {
+                downloadBtn.addEventListener('click', async () => {
+                    const original = downloadBtn.innerHTML;
+                    downloadBtn.disabled = true;
+                    downloadBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-2"></i> Génération...';
+                    await draw();
+                    try {
+                        const link = document.createElement('a');
+                        link.download = 'recapitulatif-ever-after-events.png';
+                        link.href = canvas.toDataURL('image/png');
+                        link.click();
+                        downloadBtn.innerHTML = original;
+                    } catch (err) {
+                        downloadBtn.innerHTML = '<i class="fas fa-exclamation-triangle mr-2"></i> Retirez une photo et réessayez';
+                        setTimeout(() => { downloadBtn.innerHTML = original; }, 3200);
+                    }
+                    downloadBtn.disabled = false;
+                });
+            }
+
+            if (document.fonts && document.fonts.load) {
+                Promise.all([
+                    document.fonts.load('600 40px "Playfair Display"'),
+                    document.fonts.load('600 24px "Playfair Display"'),
+                    document.fonts.load('400 19px "Playfair Display"'),
+                    document.fonts.load('italic 400 17px "Playfair Display"'),
+                    document.fonts.load('500 19px "Playfair Display"'),
+                    document.fonts.load('600 13px "Montserrat"'),
+                    document.fonts.load('500 15px "Montserrat"'),
+                    document.fonts.load('600 12px "Montserrat"'),
+                    document.fonts.load('400 12px "Montserrat"')
+                ]).then(draw).catch(draw);
+            } else {
+                draw();
+            }
+
+            // --- Contrôle de la modale : n'apparaît qu'après l'envoi du formulaire ---
+            const recapModal = document.getElementById('recap-modal');
+            const recapCard = document.getElementById('recap-modal-card');
+            const recapBackdrop = document.getElementById('recap-modal-backdrop');
+            const recapClose = document.getElementById('recap-modal-close');
+            const recapContinue = document.getElementById('recap-continue');
+
+            function openRecapModal() {
+                draw(); // s'assure que le dossier reflète l'état le plus récent avant de s'afficher
+                recapModal.classList.remove('pointer-events-none');
+                gsap.set(recapCard, { scale: 0.92, y: 16 });
+                gsap.to(recapModal, { opacity: 1, duration: 0.4, ease: 'power2.out' });
+                gsap.to(recapCard, { scale: 1, y: 0, duration: 0.55, ease: 'back.out(1.6)', delay: 0.05 });
+            }
+
+            function closeRecapModal() {
+                gsap.to(recapCard, { scale: 0.95, y: 10, duration: 0.3, ease: 'power2.in' });
+                gsap.to(recapModal, {
+                    opacity: 0, duration: 0.35, ease: 'power2.in', delay: 0.05,
+                    onComplete: () => {
+                        recapModal.classList.add('pointer-events-none');
+                        // Une fois le dossier consulté, la modale de notation prend le relais
+                        if (typeof window.openRatingModal === 'function') {
+                            setTimeout(() => window.openRatingModal(), 250);
+                        }
+                    }
+                });
+            }
+
+            if (recapClose) recapClose.addEventListener('click', closeRecapModal);
+            if (recapBackdrop) recapBackdrop.addEventListener('click', closeRecapModal);
+            if (recapContinue) recapContinue.addEventListener('click', closeRecapModal);
+
+            window.openRecapModal = openRecapModal;
         })();
 
         // --- 6. Testimonial Switcher ---
@@ -1299,29 +1665,32 @@
 
         // --- 7. Gestion du formulaire de contact (Soumission fictive) ---
         const btnSubmit = document.getElementById('btn-submit');
-        if(btnSubmit) {
+        if (btnSubmit) {
             btnSubmit.addEventListener('click', function() {
                 // Étape 1 : Simuler le chargement
                 const originalText = this.innerHTML;
                 this.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-2"></i> Envoi en cours...';
                 this.classList.add('opacity-80', 'cursor-not-allowed');
-                
+
                 // Étape 2 : Message de succès après 1.5 secondes
                 setTimeout(() => {
                     this.innerHTML = '<i class="fas fa-check mr-2"></i> Invitation transmise';
-                    this.classList.replace('bg-brand-gold', 'bg-green-600'); 
+                    this.classList.replace('bg-brand-gold', 'bg-green-600');
                     this.classList.replace('text-brand-dark', 'text-white');
                     this.classList.replace('hover:bg-white', 'hover:bg-green-700');
-                    
+
                     // Vider le formulaire
                     document.querySelector('form').reset();
                     window.__visionSections = {};
-                    
-                    // Étape de notation : la modale "Essence du Jour" prend le relais du message d'alerte
-                    if (typeof window.openRatingModal === 'function') {
+
+                    // Étape 1 : le dossier personnalisé apparaît (Essence + Moodboard + Budget)
+                    // Étape 2, enchaînée à la fermeture de ce dossier : la modale de notation
+                    if (typeof window.openRecapModal === 'function') {
+                        setTimeout(() => window.openRecapModal(), 450);
+                    } else if (typeof window.openRatingModal === 'function') {
                         setTimeout(() => window.openRatingModal(), 450);
                     }
-                    
+
                     // Étape 3 : Remettre le bouton à la normale après 4 secondes
                     setTimeout(() => {
                         this.innerHTML = originalText;
@@ -1330,7 +1699,7 @@
                         this.classList.replace('hover:bg-green-700', 'hover:bg-white');
                         this.classList.remove('opacity-80', 'cursor-not-allowed');
                     }, 4000);
-                    
+
                 }, 1500);
             });
         }
