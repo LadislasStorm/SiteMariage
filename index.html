@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" class="scroll-smooth">
+<html lang="fr" class="scroll-smooth is-loading">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -93,6 +93,32 @@
         }
         .budget-range::-moz-range-track { height: 4px; border-radius: 999px; background: rgba(226, 169, 166, 0.4); }
 
+        /* --- Transition d'ouverture (Preloader) --- */
+        #preloader {
+            position: fixed; inset: 0; z-index: 100;
+            background-color: #F9EBEA; /* brand-blush */
+            display: flex; align-items: center; justify-content: center;
+        }
+        #preloader-mark { opacity: 0; transform: scale(0.94); }
+        #preloader-mark .pl-line { display: block; overflow: hidden; }
+        #preloader-mark .pl-line span { display: block; }
+        html.is-loading, html.is-loading body { overflow: hidden; height: 100%; }
+
+        /* --- Bouton flottant "Prendre rendez-vous" --- */
+        #sticky-cta {
+            position: fixed; right: 20px; bottom: 20px; z-index: 45;
+            opacity: 0; visibility: hidden; transform: translateY(16px) scale(0.96);
+            transition: opacity 0.4s ease, transform 0.4s ease, visibility 0.4s;
+            box-shadow: 0 14px 34px rgba(44, 62, 80, 0.22);
+        }
+        #sticky-cta.is-visible { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+        #sticky-cta:hover { transform: translateY(-3px) scale(1.03); }
+
+        /* --- Modale de notation --- */
+        #rating-modal { transition: opacity 0.4s ease; }
+        .rating-star { cursor: pointer; background: none; border: none; line-height: 1; }
+        .rating-star.is-hover, .rating-star.is-selected { color: #D4AF37; }
+
         .audio-toggle .audio-bars { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
         .audio-toggle .audio-bars span { width: 2px; background: currentColor; height: 4px; border-radius: 2px; transition: height 0.3s ease; }
         .audio-toggle.is-playing .audio-bars span:nth-child(1) { animation: bar-bounce 0.9s ease-in-out infinite; }
@@ -140,6 +166,14 @@
 </head>
 <body class="font-sans antialiased text-brand-dark">
 
+    <!-- Transition d'ouverture : rideau brand-blush qui se lève au chargement -->
+    <div id="preloader">
+        <div id="preloader-mark" class="text-center">
+            <span class="block font-serif text-2xl sm:text-3xl lg:text-4xl tracking-[0.15em] text-brand-dark">Ever After</span>
+            <span class="block font-sans text-[10px] sm:text-xs uppercase tracking-[0.5em] text-brand-gold mt-2">Events</span>
+        </div>
+    </div>
+
     <div class="custom-cursor hidden md:block" id="cursor"></div>
 
     <!-- Couche d'ambiance vivante générée par le rituel "Essence du Jour" -->
@@ -184,6 +218,13 @@
         <a href="#moodboard-section" class="mobile-link text-white text-xl sm:text-2xl font-serif uppercase tracking-widest">Création</a>
         <a href="#contact" class="mobile-link text-brand-gold text-xl sm:text-2xl font-serif uppercase tracking-widest mt-4">Contact</a>
     </div>
+
+    <!-- Bouton flottant "Prendre rendez-vous" (visible après le Hero) -->
+    <button type="button" id="sticky-cta" class="flex items-center gap-2 bg-brand-gold text-brand-dark px-5 py-3 sm:px-6 sm:py-4 rounded-full text-xs font-bold uppercase tracking-widest hover:bg-white transition-colors duration-300">
+        <i class="fas fa-calendar-check"></i>
+        <span class="hidden sm:inline">Prendre rendez-vous</span>
+        <span class="sm:hidden">RDV</span>
+    </button>
 
     <!-- 01. Hero Section -->
     <header id="hero" class="relative h-screen w-full overflow-hidden flex items-center">
@@ -327,7 +368,7 @@
             <div class="grid lg:grid-cols-2 gap-12 lg:gap-24 items-center">
                 <div class="relative about-img-container order-2 lg:order-1">
                     <div class="aspect-[3/4] sm:aspect-square lg:aspect-[3/4] overflow-hidden rounded-2xl">
-                        <img src="https://images.unsplash.com/photo-1546803074-131102dbd872?q=80&w=1974&auto=format&fit=crop" alt="Détail mariage" class="w-full h-full object-cover about-img">
+                        <img src="https://images.unsplash.com/photo-1606800052052-a08af7148866?q=80&w=1974&auto=format&fit=crop" alt="Détail mariage" class="w-full h-full object-cover about-img">
                     </div>
                     <!-- Badge flottant -->
                     <div class="absolute -bottom-6 -right-6 lg:-bottom-8 lg:-right-8 bg-brand-blush p-6 lg:p-8 rounded-full w-32 h-32 lg:w-40 lg:h-40 flex flex-col items-center justify-center shadow-lg border border-white">
@@ -487,7 +528,7 @@
                         <div>
                             <p class="text-[10px] sm:text-xs text-white/50 mb-3 uppercase">Floral</p>
                             <div class="grid grid-cols-2 gap-2">
-                                <img src="https://images.unsplash.com/photo-1561848355-890d054dc248?w=200&q=80" class="w-full h-16 sm:h-20 object-cover rounded cursor-grab draggable-item" draggable="true" data-type="image" alt="Pivoines">
+                                <img src="https://images.unsplash.com/photo-1560717845-968823efbee1?w=200&q=80" class="w-full h-16 sm:h-20 object-cover rounded cursor-grab draggable-item" draggable="true" data-type="image" alt="Pivoines">
                                 <img src="https://images.unsplash.com/photo-1526047932273-341f2a7631f9?w=200&q=80" class="w-full h-16 sm:h-20 object-cover rounded cursor-grab draggable-item" draggable="true" data-type="image" alt="Feuillage">
                             </div>
                         </div>
@@ -589,23 +630,27 @@
                 </div>
                 
                 <div class="bg-white/5 p-6 sm:p-8 lg:p-10 rounded-xl border border-white/10 backdrop-blur-sm">
-                    <form class="space-y-6 sm:space-y-8">
+                    <form class="space-y-6 sm:space-y-8" id="contact-form" name="contact" method="POST" data-netlify="true" data-netlify-honeypot="bot-field">
+                        <input type="hidden" name="form-name" value="contact">
+                        <p class="sr-only">
+                            <label>Ne pas remplir ce champ : <input name="bot-field" tabindex="-1" autocomplete="off"></label>
+                        </p>
                         <div class="border-b border-white/20 pb-2">
-                            <input type="text" placeholder="Prénom(s) & Nom(s)" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
+                            <input type="text" name="name" id="input-name" placeholder="Prénom(s) & Nom(s)" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
                         </div>
                         <div class="border-b border-white/20 pb-2">
-                            <input type="email" placeholder="Adresse email" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
+                            <input type="email" name="email" id="input-email" placeholder="Adresse email" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
                         </div>
                         <div class="flex flex-col sm:flex-row gap-6 sm:gap-4">
                             <div class="border-b border-white/20 pb-2 w-full sm:w-1/2">
-                                <input type="text" placeholder="Date envisagée" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
+                                <input type="text" name="date_envisagee" placeholder="Date envisagée" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
                             </div>
                             <div class="border-b border-white/20 pb-2 w-full sm:w-1/2">
-                                <input type="text" placeholder="Lieu/Région" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
+                                <input type="text" name="lieu" placeholder="Lieu/Région" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
                             </div>
                         </div>
                         <div class="border-b border-white/20 pb-2">
-                            <textarea id="contact-vision" placeholder="Racontez-nous brièvement votre vision..." rows="3" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg resize-none"></textarea>
+                            <textarea id="contact-vision" name="vision" placeholder="Racontez-nous brièvement votre vision..." rows="3" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg resize-none"></textarea>
                         </div>
                         
                         <!-- Checkbox -->
@@ -614,7 +659,7 @@
                                 <i class="fas fa-check text-xs text-transparent" id="moodboard-check"></i>
                             </div>
                             <span class="text-xs sm:text-sm text-white/70">Joindre mon Moodboard virtuel à cette demande</span>
-                            <input type="checkbox" class="hidden" onchange="document.getElementById('moodboard-check').classList.toggle('text-transparent'); document.getElementById('moodboard-check').classList.toggle('text-brand-rose');">
+                            <input type="checkbox" name="moodboard_joint" value="oui" class="hidden" onchange="document.getElementById('moodboard-check').classList.toggle('text-transparent'); document.getElementById('moodboard-check').classList.toggle('text-brand-rose');">
                         </label>
 
                         <button type="button" id="btn-submit" class="w-full bg-brand-gold text-brand-dark py-4 rounded-full font-bold uppercase tracking-widest text-xs sm:text-sm hover:bg-white transition-colors">
@@ -634,10 +679,110 @@
         </div>
     </section>
 
+    <!-- Modale de notation "Essence du Jour" (apparaît après l'envoi du formulaire) -->
+    <div id="rating-modal" class="fixed inset-0 z-[80] flex items-center justify-center px-6 opacity-0 pointer-events-none">
+        <div class="absolute inset-0 bg-brand-dark/70 backdrop-blur-sm" id="rating-modal-backdrop"></div>
+        <div class="relative bg-white rounded-2xl px-8 py-10 sm:px-12 sm:py-14 max-w-md w-full text-center shadow-2xl" id="rating-modal-card">
+            <button type="button" id="rating-modal-close" aria-label="Fermer" class="absolute top-4 right-4 sm:top-5 sm:right-5 w-8 h-8 flex items-center justify-center rounded-full text-brand-gray hover:text-brand-dark hover:bg-brand-blush/40 transition-colors">
+                <i class="fas fa-times text-sm"></i>
+            </button>
+
+            <span class="text-[10px] uppercase tracking-[0.25em] text-brand-gold font-semibold block mb-4">Votre avis compte</span>
+            <h3 class="font-serif text-2xl sm:text-3xl text-brand-dark mb-3 leading-snug">Comment avez-vous vécu<br class="hidden sm:block"> le rituel « Essence du Jour » ?</h3>
+            <p class="text-brand-gray text-sm mb-8">Votre ressenti nous aide à sublimer l'expérience.</p>
+
+            <div class="flex items-center justify-center gap-3 sm:gap-4 mb-2" id="rating-stars">
+                <button type="button" class="rating-star text-2xl sm:text-3xl text-brand-dark/15 transition-colors duration-200" data-value="1" aria-label="1 étoile"><i class="fas fa-star"></i></button>
+                <button type="button" class="rating-star text-2xl sm:text-3xl text-brand-dark/15 transition-colors duration-200" data-value="2" aria-label="2 étoiles"><i class="fas fa-star"></i></button>
+                <button type="button" class="rating-star text-2xl sm:text-3xl text-brand-dark/15 transition-colors duration-200" data-value="3" aria-label="3 étoiles"><i class="fas fa-star"></i></button>
+                <button type="button" class="rating-star text-2xl sm:text-3xl text-brand-dark/15 transition-colors duration-200" data-value="4" aria-label="4 étoiles"><i class="fas fa-star"></i></button>
+                <button type="button" class="rating-star text-2xl sm:text-3xl text-brand-dark/15 transition-colors duration-200" data-value="5" aria-label="5 étoiles"><i class="fas fa-star"></i></button>
+            </div>
+
+            <!-- Message de remerciement (masqué par défaut) -->
+            <div id="rating-thankyou" class="hidden mt-6">
+                <i class="fas fa-heart text-brand-rose text-lg mb-3 block"></i>
+                <p class="font-serif text-lg text-brand-dark" id="rating-thankyou-text"></p>
+            </div>
+        </div>
+    </div>
+
     <!-- SCRIPTS -->
     <script>
         // --- Polyfill Init pour le Drag&Drop Mobile ---
         MobileDragDrop.polyfill({ holdToDrag: 300 });
+
+        // --- -1. Filet de sécurité : aucune image cassée visible ---
+        document.querySelectorAll('img').forEach(img => {
+            img.addEventListener('error', function handler() {
+                this.removeEventListener('error', handler);
+                this.style.background = 'linear-gradient(135deg, #E2A9A6, #D4AF37)';
+                this.style.objectFit = 'cover';
+                this.removeAttribute('alt');
+                this.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000"><rect width="100%" height="100%" fill="#F9EBEA"/></svg>'
+                );
+            }, { once: true });
+        });
+
+        // --- 0. Transition d'ouverture (Preloader) ---
+        (function() {
+            const preloader = document.getElementById('preloader');
+            const mark = document.getElementById('preloader-mark');
+            if (!preloader || !mark) {
+                document.documentElement.classList.remove('is-loading');
+                return;
+            }
+
+            let started = false;
+            function runIntro() {
+                if (started) return;
+                started = true;
+
+                const tl = gsap.timeline({
+                    defaults: { ease: 'power3.inOut' },
+                    onComplete: () => {
+                        document.documentElement.classList.remove('is-loading');
+                        preloader.remove();
+                    }
+                });
+
+                tl.to(mark, { opacity: 1, scale: 1, duration: 0.7, ease: 'power2.out' })
+                  .to(mark, { opacity: 0, y: -14, duration: 0.45, ease: 'power2.in' }, '+=0.35')
+                  .to(preloader, { yPercent: -100, duration: 1, ease: 'power4.inOut' }, '-=0.15');
+            }
+
+            // Cas normal : on attend que tout soit chargé (images comprises)
+            if (document.readyState === 'complete') {
+                runIntro();
+            } else {
+                window.addEventListener('load', runIntro);
+            }
+
+            // Filet de sécurité : si 'load' ne se déclenche jamais (iframe de prévisualisation,
+            // ressource bloquée, cache...), le rideau ne doit JAMAIS rester bloqué à l'écran.
+            setTimeout(runIntro, 2200);
+        })();
+
+        // --- 0bis. Bouton flottant "Prendre rendez-vous" ---
+        (function() {
+            const stickyCta = document.getElementById('sticky-cta');
+            const heroSection = document.getElementById('hero');
+            if (!stickyCta || !heroSection) return;
+
+            const heroObserver = new IntersectionObserver(
+                ([entry]) => stickyCta.classList.toggle('is-visible', !entry.isIntersecting),
+                { rootMargin: '-10% 0px 0px 0px', threshold: 0 }
+            );
+            heroObserver.observe(heroSection);
+
+            stickyCta.addEventListener('click', () => {
+                const contactSection = document.getElementById('contact');
+                if (!contactSection) return;
+                if (window.lenis) window.lenis.scrollTo(contactSection, { offset: 0, duration: 1.3 });
+                else contactSection.scrollIntoView({ behavior: 'smooth' });
+            });
+        })();
 
         // --- 1. Custom Cursor (Seulement sur desktop) ---
         const cursor = document.getElementById('cursor');
@@ -734,7 +879,7 @@
         gsap.registerPlugin(ScrollTrigger);
         gsap.fromTo(".hero-text-anim", 
             { y: 50, opacity: 0 }, 
-            { y: 0, opacity: 1, duration: 1, stagger: 0.2, ease: "power3.out", delay: 0.2 }
+            { y: 0, opacity: 1, duration: 1, stagger: 0.2, ease: "power3.out", delay: 1.5 }
         );
         gsap.to("#hero-img", {
             yPercent: 20,
@@ -839,6 +984,24 @@
             boardContent.innerHTML = '';
             emptyState.style.display = 'flex';
         });
+
+        // --- 4bis. Champ "vision" du contact : fusion non-destructive des configurations ---
+        // Essence, Budget (et un futur ajout éventuel) écrivent chacun dans leur propre section
+        // au lieu de s'écraser mutuellement. Un texte libre déjà tapé par le couple est préservé.
+        window.updateVisionField = function(sectionKey, text) {
+            const visionField = document.getElementById('contact-vision');
+            if (!visionField) return;
+            if (!window.__visionSections) window.__visionSections = {};
+
+            if (Object.keys(window.__visionSections).length === 0 && visionField.value.trim()) {
+                window.__visionSections.custom = visionField.value.trim();
+            }
+
+            window.__visionSections[sectionKey] = text;
+
+            const order = ['custom', 'essence', 'budget'];
+            visionField.value = order.map(k => window.__visionSections[k]).filter(Boolean).join('\n\n');
+        };
 
         // --- 5. Moteur "Essence du Jour" ---
         (function() {
@@ -1036,8 +1199,7 @@
             window.sendEssenceToContact = function() {
                 const m = currentMood();
                 if (!m) return;
-                const visionField = document.getElementById('contact-vision');
-                if (visionField) visionField.value = `${poeticText(m)} (Essence choisie : ${m.heure.label} · ${m.saison.label} · ${m.intensite.label})`;
+                window.updateVisionField('essence', `${poeticText(m)} (Essence choisie : ${m.heure.label} · ${m.saison.label} · ${m.intensite.label})`);
                 document.getElementById('contact').scrollIntoView({ behavior: 'smooth' });
             };
 
@@ -1113,10 +1275,7 @@
                 const guests = parseInt(slider.value, 10);
                 const t = BUDGET_TIERS[currentTier];
                 const { low, high } = computeBudget(currentTier, guests);
-                const visionField = document.getElementById('contact-vision');
-                if (visionField) {
-                    visionField.value = `Nous envisageons une formule ${t.label} pour environ ${guests} invités, avec un budget indicatif de ${formatEUR(low)} à ${formatEUR(high)}.`;
-                }
+                window.updateVisionField('budget', `Nous envisageons une formule ${t.label} pour environ ${guests} invités, avec un budget indicatif de ${formatEUR(low)} à ${formatEUR(high)}.`);
                 const contactSection = document.getElementById('contact');
                 if (contactSection) {
                     if (window.lenis) window.lenis.scrollTo(contactSection, { offset: 0, duration: 1.3 });
@@ -1142,29 +1301,41 @@
             }
         }
 
-        // --- 7. Gestion du formulaire de contact (Soumission fictive) ---
+        // --- 7. Gestion du formulaire de contact (envoi réel via Netlify Forms) ---
         const btnSubmit = document.getElementById('btn-submit');
-        if(btnSubmit) {
+        const contactFormEl = document.getElementById('contact-form');
+
+        function encodeFormData(formEl) {
+            return new URLSearchParams(new FormData(formEl)).toString();
+        }
+
+        if (btnSubmit && contactFormEl) {
             btnSubmit.addEventListener('click', function() {
-                // Étape 1 : Simuler le chargement
                 const originalText = this.innerHTML;
                 this.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-2"></i> Envoi en cours...';
                 this.classList.add('opacity-80', 'cursor-not-allowed');
-                
-                // Étape 2 : Message de succès après 1.5 secondes
-                setTimeout(() => {
+
+                fetch('/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: encodeFormData(contactFormEl)
+                })
+                .then((response) => {
+                    if (!response.ok) throw new Error('Réponse serveur invalide');
+
                     this.innerHTML = '<i class="fas fa-check mr-2"></i> Invitation transmise';
-                    this.classList.replace('bg-brand-gold', 'bg-green-600'); 
+                    this.classList.replace('bg-brand-gold', 'bg-green-600');
                     this.classList.replace('text-brand-dark', 'text-white');
                     this.classList.replace('hover:bg-white', 'hover:bg-green-700');
-                    
-                    // Vider le formulaire
-                    document.querySelector('form').reset();
-                    
-                    // Alerte pour le jury
-                    alert("Les données (y compris l'Essence du jour et le Moodboard) ont été envoyées à l'agence.");
-                    
-                    // Étape 3 : Remettre le bouton à la normale après 4 secondes
+
+                    contactFormEl.reset();
+                    window.__visionSections = {};
+
+                    // Étape de notation : la modale "Essence du Jour" prend le relais
+                    if (typeof window.openRatingModal === 'function') {
+                        setTimeout(() => window.openRatingModal(), 450);
+                    }
+
                     setTimeout(() => {
                         this.innerHTML = originalText;
                         this.classList.replace('bg-green-600', 'bg-brand-gold');
@@ -1172,10 +1343,107 @@
                         this.classList.replace('hover:bg-green-700', 'hover:bg-white');
                         this.classList.remove('opacity-80', 'cursor-not-allowed');
                     }, 4000);
-                    
-                }, 1500);
+                })
+                .catch(() => {
+                    // Cas où le formulaire est testé hors de Netlify (local, aperçu, Vercel...)
+                    this.innerHTML = '<i class="fas fa-exclamation-triangle mr-2"></i> Envoi indisponible ici';
+                    this.classList.add('bg-brand-rose');
+
+                    setTimeout(() => {
+                        this.innerHTML = originalText;
+                        this.classList.remove('bg-brand-rose', 'opacity-80', 'cursor-not-allowed');
+                    }, 3500);
+                });
             });
         }
+
+        // --- 7bis. Modale de notation "Essence du Jour" ---
+        (function() {
+            const modal = document.getElementById('rating-modal');
+            if (!modal) return;
+
+            const backdrop = document.getElementById('rating-modal-backdrop');
+            const card = document.getElementById('rating-modal-card');
+            const closeBtn = document.getElementById('rating-modal-close');
+            const stars = document.querySelectorAll('.rating-star');
+            const starsContainer = document.getElementById('rating-stars');
+            const thankYou = document.getElementById('rating-thankyou');
+            const thankYouText = document.getElementById('rating-thankyou-text');
+
+            let selectedRating = 0;
+            let closeTimer = null;
+
+            const THANK_YOU_MESSAGES = {
+                1: "Merci pour votre franchise — nous allons faire mieux, promis.",
+                2: "Merci pour ce retour, il compte vraiment pour nous.",
+                3: "Merci ! Nous prenons note pour peaufiner l'expérience.",
+                4: "Merci beaucoup, ravis que cela vous ait plu !",
+                5: "Merci infiniment, votre enthousiasme nous touche énormément !"
+            };
+
+            function paintStars(count, className) {
+                stars.forEach(star => {
+                    const val = parseInt(star.dataset.value, 10);
+                    star.classList.toggle(className, val <= count);
+                });
+            }
+
+            function resetHover() {
+                paintStars(selectedRating, 'is-hover');
+            }
+
+            stars.forEach(star => {
+                star.addEventListener('mouseenter', () => {
+                    if (selectedRating) return;
+                    paintStars(parseInt(star.dataset.value, 10), 'is-hover');
+                });
+                star.addEventListener('mouseleave', resetHover);
+
+                star.addEventListener('click', () => {
+                    selectedRating = parseInt(star.dataset.value, 10);
+                    paintStars(selectedRating, 'is-selected');
+                    paintStars(selectedRating, 'is-hover');
+
+                    // Enregistrement de la note (à brancher sur un vrai backend/analytics plus tard)
+                    console.log('Note "Essence du Jour" :', selectedRating, '/ 5');
+
+                    gsap.to(starsContainer, { scale: 1.08, duration: 0.16, yoyo: true, repeat: 1, ease: 'power1.inOut' });
+
+                    thankYouText.textContent = THANK_YOU_MESSAGES[selectedRating];
+                    thankYou.classList.remove('hidden');
+                    gsap.fromTo(thankYou, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out', delay: 0.1 });
+
+                    clearTimeout(closeTimer);
+                    closeTimer = setTimeout(closeRatingModal, 2600);
+                });
+            });
+
+            function openRatingModal() {
+                selectedRating = 0;
+                paintStars(0, 'is-selected');
+                paintStars(0, 'is-hover');
+                thankYou.classList.add('hidden');
+
+                modal.classList.remove('pointer-events-none');
+                gsap.set(card, { scale: 0.92, y: 16 });
+                gsap.to(modal, { opacity: 1, duration: 0.4, ease: 'power2.out' });
+                gsap.to(card, { scale: 1, y: 0, duration: 0.55, ease: 'back.out(1.6)', delay: 0.05 });
+            }
+
+            function closeRatingModal() {
+                clearTimeout(closeTimer);
+                gsap.to(card, { scale: 0.95, y: 10, duration: 0.3, ease: 'power2.in' });
+                gsap.to(modal, {
+                    opacity: 0, duration: 0.35, ease: 'power2.in', delay: 0.05,
+                    onComplete: () => modal.classList.add('pointer-events-none')
+                });
+            }
+
+            closeBtn.addEventListener('click', closeRatingModal);
+            backdrop.addEventListener('click', closeRatingModal);
+
+            window.openRatingModal = openRatingModal;
+        })();
 
     </script>
 </body>
