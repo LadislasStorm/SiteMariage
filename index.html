@@ -630,27 +630,23 @@
                 </div>
                 
                 <div class="bg-white/5 p-6 sm:p-8 lg:p-10 rounded-xl border border-white/10 backdrop-blur-sm">
-                    <form class="space-y-6 sm:space-y-8" id="contact-form" name="contact" method="POST" data-netlify="true" data-netlify-honeypot="bot-field">
-                        <input type="hidden" name="form-name" value="contact">
-                        <p class="sr-only">
-                            <label>Ne pas remplir ce champ : <input name="bot-field" tabindex="-1" autocomplete="off"></label>
-                        </p>
+                    <form class="space-y-6 sm:space-y-8">
                         <div class="border-b border-white/20 pb-2">
-                            <input type="text" name="name" id="input-name" placeholder="Prénom(s) & Nom(s)" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
+                            <input type="text" placeholder="Prénom(s) & Nom(s)" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
                         </div>
                         <div class="border-b border-white/20 pb-2">
-                            <input type="email" name="email" id="input-email" placeholder="Adresse email" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
+                            <input type="email" placeholder="Adresse email" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
                         </div>
                         <div class="flex flex-col sm:flex-row gap-6 sm:gap-4">
                             <div class="border-b border-white/20 pb-2 w-full sm:w-1/2">
-                                <input type="text" name="date_envisagee" placeholder="Date envisagée" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
+                                <input type="text" placeholder="Date envisagée" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
                             </div>
                             <div class="border-b border-white/20 pb-2 w-full sm:w-1/2">
-                                <input type="text" name="lieu" placeholder="Lieu/Région" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
+                                <input type="text" placeholder="Lieu/Région" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg">
                             </div>
                         </div>
                         <div class="border-b border-white/20 pb-2">
-                            <textarea id="contact-vision" name="vision" placeholder="Racontez-nous brièvement votre vision..." rows="3" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg resize-none"></textarea>
+                            <textarea id="contact-vision" placeholder="Racontez-nous brièvement votre vision..." rows="3" class="w-full bg-transparent text-white placeholder-white/40 focus:outline-none font-sans text-base sm:text-lg resize-none"></textarea>
                         </div>
                         
                         <!-- Checkbox -->
@@ -659,7 +655,7 @@
                                 <i class="fas fa-check text-xs text-transparent" id="moodboard-check"></i>
                             </div>
                             <span class="text-xs sm:text-sm text-white/70">Joindre mon Moodboard virtuel à cette demande</span>
-                            <input type="checkbox" name="moodboard_joint" value="oui" class="hidden" onchange="document.getElementById('moodboard-check').classList.toggle('text-transparent'); document.getElementById('moodboard-check').classList.toggle('text-brand-rose');">
+                            <input type="checkbox" class="hidden" onchange="document.getElementById('moodboard-check').classList.toggle('text-transparent'); document.getElementById('moodboard-check').classList.toggle('text-brand-rose');">
                         </label>
 
                         <button type="button" id="btn-submit" class="w-full bg-brand-gold text-brand-dark py-4 rounded-full font-bold uppercase tracking-widest text-xs sm:text-sm hover:bg-white transition-colors">
@@ -1301,41 +1297,32 @@
             }
         }
 
-        // --- 7. Gestion du formulaire de contact (envoi réel via Netlify Forms) ---
+        // --- 7. Gestion du formulaire de contact (Soumission fictive) ---
         const btnSubmit = document.getElementById('btn-submit');
-        const contactFormEl = document.getElementById('contact-form');
-
-        function encodeFormData(formEl) {
-            return new URLSearchParams(new FormData(formEl)).toString();
-        }
-
-        if (btnSubmit && contactFormEl) {
+        if(btnSubmit) {
             btnSubmit.addEventListener('click', function() {
+                // Étape 1 : Simuler le chargement
                 const originalText = this.innerHTML;
                 this.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-2"></i> Envoi en cours...';
                 this.classList.add('opacity-80', 'cursor-not-allowed');
-
-                fetch('/', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: encodeFormData(contactFormEl)
-                })
-                .then((response) => {
-                    if (!response.ok) throw new Error('Réponse serveur invalide');
-
+                
+                // Étape 2 : Message de succès après 1.5 secondes
+                setTimeout(() => {
                     this.innerHTML = '<i class="fas fa-check mr-2"></i> Invitation transmise';
-                    this.classList.replace('bg-brand-gold', 'bg-green-600');
+                    this.classList.replace('bg-brand-gold', 'bg-green-600'); 
                     this.classList.replace('text-brand-dark', 'text-white');
                     this.classList.replace('hover:bg-white', 'hover:bg-green-700');
-
-                    contactFormEl.reset();
+                    
+                    // Vider le formulaire
+                    document.querySelector('form').reset();
                     window.__visionSections = {};
-
-                    // Étape de notation : la modale "Essence du Jour" prend le relais
+                    
+                    // Étape de notation : la modale "Essence du Jour" prend le relais du message d'alerte
                     if (typeof window.openRatingModal === 'function') {
                         setTimeout(() => window.openRatingModal(), 450);
                     }
-
+                    
+                    // Étape 3 : Remettre le bouton à la normale après 4 secondes
                     setTimeout(() => {
                         this.innerHTML = originalText;
                         this.classList.replace('bg-green-600', 'bg-brand-gold');
@@ -1343,17 +1330,8 @@
                         this.classList.replace('hover:bg-green-700', 'hover:bg-white');
                         this.classList.remove('opacity-80', 'cursor-not-allowed');
                     }, 4000);
-                })
-                .catch(() => {
-                    // Cas où le formulaire est testé hors de Netlify (local, aperçu, Vercel...)
-                    this.innerHTML = '<i class="fas fa-exclamation-triangle mr-2"></i> Envoi indisponible ici';
-                    this.classList.add('bg-brand-rose');
-
-                    setTimeout(() => {
-                        this.innerHTML = originalText;
-                        this.classList.remove('bg-brand-rose', 'opacity-80', 'cursor-not-allowed');
-                    }, 3500);
-                });
+                    
+                }, 1500);
             });
         }
 
